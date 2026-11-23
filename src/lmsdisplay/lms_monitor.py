@@ -107,6 +107,7 @@ class PlayerMonitor(threading.Thread):
             raise ConnectionError("Closed") from e
 
     def send_line(self, line):
+        ic(line)
         self.tn.write(bytes(line, "ascii"))
 
     def get_track_art(self, trackid):
@@ -209,10 +210,14 @@ class PlayerMonitor(threading.Thread):
                             continue
 
                         # Remove the command, and any extra spaces.
-                        line = line.removeprefix(subscribe_quoted).lstrip()
+                        data_line = line.removeprefix(subscribe_quoted).lstrip()
+                        if not data_line:
+                            print("Empty line -- restarting")
+                            time.sleep(self.backoff)
+                            break
 
                         # Make a dictionary
-                        data = dict([unquote(x).split(":", 1) for x in line.split(" ")])
+                        data = dict([unquote(x).split(":", 1) for x in data_line.split(" ")])
                         # ic(data)
 
                         trackid, art = self.get_art(data)
