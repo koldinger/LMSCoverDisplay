@@ -1,0 +1,8 @@
+[Unit]
+Description=Launch wifiselect a few seconds after boot, allowing NetworkManager to find a WiFi network
+
+[Timer]
+OnBootSec=10seconds
+
+[Install]
+WantedBy=timers.target
