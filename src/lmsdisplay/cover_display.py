@@ -261,6 +261,12 @@ def init_saver(config, player, timezone, display, adjuster):
                                                            timezone,
                                                            adjuster,
                                                            clock_config)
+            case "polar":
+                c = config.screensavers.polar
+                saver = screensaver.PolarClockScreenSover(display,
+                                                          config.screensavers.brightness,
+                                                          timezone,
+                                                          adjuster)
             case _:
                 raise ValueError(config.screensavers.screensaver)
     return saver

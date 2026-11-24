@@ -17,12 +17,20 @@
                     "disable_screensaver_dimmed": bool  (default false)
                     "screensaver_delay"         : int   (seconds, positive integer, default 60)
                     "screensavers"              : dict  {
-                        "screensaver"           : str   ("covers" | "clock", default "covers")
+                        "screensaver"           : str   ("covers" | "clock" | "analog" | "polar", default "covers")
                         "brightness"            : float (0.0–1.0, default 1.0)
                         "covers"                : dict  { "display_time": int (1–600s, default 30) }
                         "clock"                 : dict  { "hour_format": int (12 | 24, default 12),
                                                           "font": str ("regular"|"bold"|"italic"|"bold_italic"|"light"|"light_italic"),
                                                           "color": str (hex color, default "#ffffff") }
+                        "analog"                : dict  { "edge_color": str, "hand_color": str, "tick_color": str,
+                                                          "display_covers": bool }
+                        "polar"                 : dict  { "show_date": bool (default false), "show_dow": bool (default true),
+                                                          "show_time": bool (default true), "show_seconds": bool (default false),
+                                                          "use_24hour": bool (default false),
+                                                          "month_color": str (default "#ff0000"), "day_color": str (default "#0000ff"),
+                                                          "dow_color": str (default "#00ff00"), "hour_color": str (default "#00ffff"),
+                                                          "minute_color": str (default "#ff00ff"), "second_color": str (default "#ffff00") }
                     }
                     "timezone"                  : str   (IANA timezone name, default "")
                     "show_volume_bar"           : bool  (default false)
@@ -532,6 +540,7 @@
         <option value="covers"{% if presets.screensavers.screensaver | default('covers') == 'covers' %} selected{% endif %}>Covers</option>
         <option value="clock"{% if presets.screensavers.screensaver | default('covers') == 'clock' %} selected{% endif %}>Digital Clock</option>
         <option value="analog"{% if presets.screensavers.screensaver | default('covers') == 'analog' %} selected{% endif %}>Analog Clock</option>
+        <option value="polar"{% if presets.screensavers.screensaver | default('covers') == 'polar' %} selected{% endif %}>Polar Clock</option>
       </select>
       <div class="chevron-wrap"><i class="ti ti-chevron-down" aria-hidden="true"></i></div>
     </div>
@@ -619,6 +628,59 @@
         <input type="checkbox" id="analog-display-covers"{% if presets.screensavers.analog.display_covers | default(false) %} checked{% endif %}>
         <span>Display Covers behind clock</span>
       </label>
+    </div>
+  </div>
+
+  {# ── Polar Clock sub-options ───────────────────────────────────────────── #}
+  <div class="driver-sub" id="screensaver-polar-sub">
+    <div class="field-block">
+      <div class="section-label">Display options</div>
+      <div style="display:flex; gap:1.5rem; flex-wrap:wrap; margin-top:4px;">
+        <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--color-text-primary); cursor:pointer;">
+          <input type="checkbox" id="polar-show-date"{% if presets.screensavers.polar.show_date | default(false) %} checked{% endif %}>
+          Show Date
+        </label>
+        <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--color-text-primary); cursor:pointer;">
+          <input type="checkbox" id="polar-show-dow"{% if presets.screensavers.polar.show_dow | default(true) %} checked{% endif %}>
+          Show Day of Week
+        </label>
+        <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--color-text-primary); cursor:pointer;">
+          <input type="checkbox" id="polar-show-time"{% if presets.screensavers.polar.show_time | default(true) %} checked{% endif %}>
+          Show Time
+        </label>
+        <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--color-text-primary); cursor:pointer;">
+          <input type="checkbox" id="polar-show-seconds"{% if presets.screensavers.polar.show_seconds | default(false) %} checked{% endif %}>
+          Show Seconds
+        </label>
+      </div>
+    </div>
+    <div class="field-block">
+      <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--color-text-primary); cursor:pointer;">
+        <input type="checkbox" id="polar-24hour"{% if presets.screensavers.polar.use_24hour | default(false) %} checked{% endif %}>
+        Use 24 hour clock
+      </label>
+    </div>
+    <div class="field-block">
+      <div class="section-label">Colors</div>
+      <div style="display:flex; gap:2rem; flex-wrap:wrap; margin-top:4px;">
+        {% set polar_colors = [
+          ("Month",       "polar-month-color",  presets.screensavers.polar.month_color  | default('#ff0000')),
+          ("Day",         "polar-day-color",    presets.screensavers.polar.day_color    | default('#0000ff')),
+          ("Day of Week", "polar-dow-color",    presets.screensavers.polar.dow_color    | default('#00ff00')),
+          ("Hour",        "polar-hour-color",   presets.screensavers.polar.hour_color   | default('#00ffff')),
+          ("Minute",      "polar-minute-color", presets.screensavers.polar.minute_color | default('#ff00ff')),
+          ("Second",      "polar-second-color", presets.screensavers.polar.second_color | default('#ffff00')),
+        ] %}
+        {% for label, id, val in polar_colors %}
+        <div>
+          <div class="section-label">{{ label }}</div>
+          <div class="color-picker-row">
+            <input type="color" id="{{ id }}" value="{{ val }}">
+            <span class="color-picker-val" id="{{ id }}-val">{{ val }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
     </div>
   </div>
   </div>
@@ -1038,13 +1100,16 @@ const screensaverTypeEl      = document.getElementById("screensaver-type");
 const screensaverCoverflowSub = document.getElementById("screensaver-covers-sub");
 const screensaverClockSub    = document.getElementById("screensaver-clock-sub");
 const screensaverAnalogSub   = document.getElementById("screensaver-analog-sub");
+const screensaverPolarSub    = document.getElementById("screensaver-polar-sub");
 function updateScreensaverSub() {
   const isCoverflow = screensaverTypeEl.value === "covers";
   const isClock     = screensaverTypeEl.value === "clock";
   const isAnalog    = screensaverTypeEl.value === "analog";
+  const isPolar     = screensaverTypeEl.value === "polar";
   screensaverCoverflowSub.classList.toggle("visible", isCoverflow);
   screensaverClockSub.classList.toggle("visible", isClock);
   screensaverAnalogSub.classList.toggle("visible", isAnalog);
+  screensaverPolarSub.classList.toggle("visible", isPolar);
 }
 screensaverTypeEl.addEventListener("change", updateScreensaverSub);
 updateScreensaverSub();
@@ -1073,6 +1138,15 @@ analogHandColorEl.addEventListener('input', () => {
 const analogTickColorEl = document.getElementById('analog-tick-color');
 analogTickColorEl.addEventListener('input', () => {
   document.getElementById('analog-tick-color-val').textContent = analogTickColorEl.value;
+});
+
+// ── Polar clock color pickers ───────────────────────────────────────────────
+['polar-month-color','polar-day-color','polar-dow-color',
+ 'polar-hour-color','polar-minute-color','polar-second-color'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => {
+    document.getElementById(id + '-val').textContent = el.value;
+  });
 });
 
 // ── Screensaver brightness slider ───────────────────────────────────────────
@@ -1114,6 +1188,19 @@ function collectFormData() {
         hand_color:     document.getElementById('analog-hand-color').value,
         tick_color:     document.getElementById('analog-tick-color').value,
         display_covers: document.getElementById('analog-display-covers').checked,
+      },
+      polar: {
+        show_date:    document.getElementById('polar-show-date').checked,
+        show_dow:     document.getElementById('polar-show-dow').checked,
+        show_time:    document.getElementById('polar-show-time').checked,
+        show_seconds: document.getElementById('polar-show-seconds').checked,
+        use_24hour:   document.getElementById('polar-24hour').checked,
+        month_color:  document.getElementById('polar-month-color').value,
+        day_color:    document.getElementById('polar-day-color').value,
+        dow_color:    document.getElementById('polar-dow-color').value,
+        hour_color:   document.getElementById('polar-hour-color').value,
+        minute_color: document.getElementById('polar-minute-color').value,
+        second_color: document.getElementById('polar-second-color').value,
       },
     },
     show_volume_bar:             document.getElementById('volume').checked,

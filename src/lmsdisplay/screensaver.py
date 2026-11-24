@@ -42,7 +42,7 @@ from icecream import ic
 from LMSTools import LMSServer
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance
 
-from lmsdisplay import display, transitions, util, aclock
+from lmsdisplay import display, transitions, util, aclock, pclock
 
 ic.configureOutput(includeContext=True)
 #from imgcat import imgcat
@@ -255,6 +255,38 @@ class AnalogClockScreenSaver(ArtMixin, ScreenSaver):
         self.display.transition(next_img, None, transitions.TransitionTypes.Fade)
         ic("Screensaver Done")
 
+class PolarClockScreenSover(ScreenSaver):
+    def __init__(self, display: display.Display, brightness: int, timezone: tzinfo, adjuster, seconds=True, date=False, dow=True, time=True):
+        super().__init__(display, brightness)
+        self.clock = pclock.PolarClock((512, 512), timezone=timezone, show_seconds=seconds, show_date=date, show_dow=dow, show_time=True)
+        self.seconds = seconds
+        self.timezone = timezone
+        self.adjuster = adjuster
+        self.blank = self.adjuster.adjustImage(BLANK)
+
+    def run(self):
+        ic("Staring PolarClockScreensaver")
+        self.stopped = False
+
+        clk_img = self.adjuster.adjustImage(self.clock.draw_now())
+        self.display.transition(self.blank, clk_img, transitions.TransitionTypes.Fade)
+        last_img = clk_img
+
+        while not self.stopped:
+            # Use the adjuster here?
+            now = datetime.now(tz=self.timezone)
+            clk_img = self.adjuster.adjustImage(self.clock.draw_datetime(now))
+            self.display.transition(last_img, clk_img, transitions.TransitionTypes.Fade, frames=5)
+            #self.display.show_artwork(art)
+            last_img = clk_img
+
+            timeout = 1 if self.seconds else 60 - now.second
+            self.stop_event.wait(timeout=timeout)
+            self.stop_event.clear()
+
+        self.display.transition(last_img, None, transitions.TransitionTypes.Fade)
+        ic("Screensaver Done")
+
 if __name__ == "__main__":
     from types import SimpleNamespace
     def run_saver(saver):
@@ -273,9 +305,11 @@ if __name__ == "__main__":
     }
     disp = display.FlashenDisplay([], 25, 0.05, (64, 64), 0, SimpleNamespace(**config))
     adjuster = util.ImageAdjuster(1.0, 1.0, 64)
-    s = CoversScreenSaver(disp, 1.0, server, 5, 0.05, adjuster)
-    run_saver(s)
-    s = DigitalClockScreenSaver(disp, 1.0, 12, True, "regular", "red", tz, adjuster)
-    run_saver(s)
-    s = AnalogClockScreenSaver(disp, 1.0, 12, "bolditalic", adjuster)
+    #s = CoversScreenSaver(disp, 1.0, server, 5, 0.05, adjuster)
+    #run_saver(s)
+    #s = DigitalClockScreenSaver(disp, 1.0, 12, True, "regular", "red", tz, adjuster)
+    #run_saver(s)
+    #s = AnalogClockScreenSaver(disp, 1.0, 12, "bolditalic", adjuster)
+    #run_saver(s)
+    s = PolarClockScreenSaver(disp, 1.0, adjuster)
     run_saver(s)
