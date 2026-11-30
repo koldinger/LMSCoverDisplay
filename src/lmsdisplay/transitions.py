@@ -465,8 +465,8 @@ def fadeOutIn(oimg, nimg, steps):
 def shimmer(oimg, nimg, steps, keep=False):
     """
     Change from one image to another by replacing pixels with pixels from the new image.
-    Pixels can shift back and forth between the two images, with the percentage of new pixels
-    increasing until all pixels have changed.
+    If keep is false, Pixels can shift back and forth between the two images,
+    with the percentage of new pixels increasing until all pixels have changed.
     """
     px = nimg.load()
     img = oimg.copy()

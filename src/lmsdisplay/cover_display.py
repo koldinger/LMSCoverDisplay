@@ -49,6 +49,7 @@ from rich.console import Console
 
 from . import (defaults, discovery, events, lms_monitor, qrcodes,
                screensaver, statemachine, transitions, util, display)
+from .Screensavers import polar, analog, digital, covers
 
 rich.traceback.install()
 args: argparse.Namespace
@@ -229,22 +230,23 @@ def init_saver(config, player, timezone, display, adjuster):
         match config.screensavers.screensaver:
             case "covers":
                 c = config.screensavers.covers
-                saver = screensaver.CoversScreenSaver(display,
-                                                      config.screensavers.brightness,
-                                                      player.server,
-                                                      c.display_time,
-                                                      config.frame_delay,
-                                                      adjuster)
+                saver = covers.CoversScreenSaver(display,
+                                                 config.screensavers.brightness,
+                                                 player.server,
+                                                 c.display_time,
+                                                 config.display_time,
+                                                 adjuster)
             case "clock":
                 c = config.screensavers.clock
-                saver = screensaver.DigitalClockScreenSaver(display,
-                                                            config.screensavers.brightness,
-                                                            c.hour_format,
-                                                            c.show_date,
-                                                            c.font,
-                                                            c.color,
-                                                            timezone,
-                                                            adjuster)
+                saver = digital.DigitalClockScreenSaver(display,
+                                                        config.screensavers.brightness,
+                                                        adjuster,
+                                                        c.hour_format,
+                                                        c.show_date,
+                                                        c.font,
+                                                        c.color,
+                                                        timezone)
+                                                        
             case "analog":
                 c = config.screensavers.analog
                 clock_config = {
@@ -254,19 +256,23 @@ def init_saver(config, player, timezone, display, adjuster):
                     "edge_width": 2,
                     "hand_width": 2,
                 }
-                saver = screensaver.AnalogClockScreenSaver(display,
-                                                           config.screensavers.brightness,
-                                                           c.display_covers,
-                                                           player.server,
-                                                           timezone,
-                                                           adjuster,
-                                                           clock_config)
+                saver = analog.AnalogClockScreenSaver(display,
+                                                      config.screensavers.brightness,
+                                                      adjuster,
+                                                      c.display_covers,
+                                                      player.server,
+                                                      timezone,
+                                                      clock_config)
             case "polar":
                 c = config.screensavers.polar
-                saver = screensaver.PolarClockScreenSover(display,
-                                                          config.screensavers.brightness,
-                                                          timezone,
-                                                          adjuster)
+                saver = polar.PolarClockScreenSaver(display,
+                                                    config.screensavers.brightness,
+                                                    timezone,
+                                                    adjuster,
+                                                    c.show_seconds,
+                                                    c.show_date,
+                                                    c.show_dow,
+                                                    c.show_time)
             case _:
                 raise ValueError(config.screensavers.screensaver)
     return saver
