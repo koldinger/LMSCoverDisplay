@@ -39,7 +39,7 @@ lmsremote = "lmsdisplay:remote_control.main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
-packages = [ "lmsdisplay" ]
+packages = [ "lmsdisplay", "lmsdisplay.Screensavers"]
 
 [tool.setuptools.package-data]
 lmsdisplay = ["static/*", "templates/*", "art/*", "data/*", "fonts/*"]
