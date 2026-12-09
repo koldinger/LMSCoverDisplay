@@ -58,7 +58,7 @@ class ScreenSaver:
 
     def adjust_image(self, img: Image.Image) -> Image.Image:
         if self.adjuster:
-            self.adjuster.adjustImage(img)
+            img = self.adjuster.adjustImage(img)
 
         if self.brightness:
             # Wish there was some way to cache this.
