@@ -65,16 +65,19 @@ class CoversScreenSaver(screensaver.ArtMixin, screensaver.ScreenSaver):
                     album = self.random_album()
                     track_id = album.get("artwork_track_id", -1)
                     art = self.get_art(track_id)
+                    ic(track_id, art)
                     if not art:
                         ic("No art")
                         continue
 
                     next_img = self.adjust_image(art)
+                    ic(last_img, next_img)
                     self.display.transition(last_img, next_img, transitions.TransitionTypes.PageTurn)
                     changetime = time.monotonic() + self.pause_delta
                     ic(time.monotonic(), self.pause_delta, changetime, waittime)
                     last_img = next_img
-                except Exception:
+                except Exception as e:
+                    print(f"{type(e)}: {e}")
                     self.display.refresh()
             else:
                 self.display.refresh()
