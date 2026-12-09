@@ -187,6 +187,7 @@ class StateMachine:
         return States.PAUSED
 
     def start_screensaver(self):
+        ic()
         if self._state == States.PAUSED and not (self._config.disable_screensaver_dimmed and self._dimmed):
             self._display.start_screensaver(self._saver)
 
@@ -215,7 +216,8 @@ class StateMachine:
                                                      (self.queue, PlayEvent(EventType.UNDIM)))
         self._dimmed = False
 
-        if self._state == States.PAUSED and self._config.enable_screensaver:
+        # If we're paused, and the screen saver is enabled, but disabled when dimming, start the new screensaver
+        if self._state == States.PAUSED and self._config.enable_screensaver and self._config.disable_screensaver_dimmed:
             self.start_screensaver()
         elif self._state == States.PLAYING:
             self._display.show_artwork(self._last_image)
